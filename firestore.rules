@@ -1,0 +1,584 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model — Glacis Pharma (Firestore Standard Edition)
+// ===============================================================
+//
+// Database: (default)
+//
+// Collection: users/{uid}
+// Document ID: Firebase Auth UID
+// Fields:
+//   - email: string (required, valid email, <= 254 chars)
+//   - displayName: string (required, 0..120 chars)
+//   - establishmentId: string | null (required, 1..128 chars if string)
+//   - createdAt: string (required, ISO/date string, immutable)
+//
+// Collection: establishments/{estId}
+// Document ID: Establishment ID
+// Fields:
+//   - name: string (required, 1..150 chars)
+//   - ownerUid: string (required, == request.auth.uid on create, immutable)
+//   - netvieUrl: string (required, empty or http(s) URL, <= 500 chars)
+//   - pharmacyName: string (required, 0..150 chars)
+//   - defaultPharmacyLeadDays: int (required, 0..60)
+//   - defaultSafetyMarginDays: int (required, 0..60)
+//   - autoOrderLeadTriggerDays: int (required, 0..60)
+//   - lastNetvieSyncAt: string | null (required, ISO/date string if string)
+//   - createdAt: string (required, ISO/date string, immutable)
+//
+// Collection: establishments/{estId}/members/{memberUid}
+// Document ID: Member's Firebase Auth UID
+// Fields:
+//   - uid: string (required, == memberUid, immutable)
+//   - email: string (required, valid email, <= 254 chars)
+//   - displayName: string (required, 0..120 chars)
+//   - role: string (required, 'admin' | 'soignant')
+//   - addedAt: string (required, ISO/date string, immutable)
+//
+// Collection: establishments/{estId}/residents/{residentId}
+// Document ID: Resident ID
+// Fields:
+//   - fullName: string (required, 1..150 chars)
+//   - unitName: string (required, 1..120 chars)
+//   - netvieId: string | null (required, 1..100 chars if string)
+//   - createdAt: string (required, ISO/date string, immutable)
+//
+// Collection: establishments/{estId}/treatments/{treatmentId}
+// Document ID: Treatment ID
+// Fields:
+//   - residentId: string (required, 1..128 chars)
+//   - residentName: string (required, 1..150 chars)
+//   - unitName: string (required, 1..120 chars)
+//   - medicationName: string (required, 1..200 chars)
+//   - cipCode: string | null (required, 0..40 chars if string)
+//   - category: string (optional for legacy 27-field docs; if present, 'liquide' | 'comprime' | 'protection' | 'pansement' | 'consommable')
+//   - containerLabel: string (optional for legacy 27-field docs; if present, 'flacon' | 'boite' | 'paquet' | 'carton')
+//   - stockMode: string (optional; if present, 'regulier' | 'si_besoin')
+//   - bottleVolumeValue: number (required, > 0, <= 100000)
+//   - bottleVolumeUnit: string (required, 'ml' | 'cl' | 'unite')
+//   - bottleVolumeMl: number (required, > 0, <= 1000000)
+//   - dosePerAdminValue: number (required, > 0, <= 100000)
+//   - dosePerAdminUnit: string (required, 'ml' | 'cl' | 'unite')
+//   - dosePerAdminMl: number (required, > 0, <= 1000000)
+//   - adminsPerDay: number (required, > 0, <= 100)
+//   - dailyDoseMl: number (required, > 0, <= 1000000)
+//   - maxBottleDurationDays: number | null (required, > 0 && <= 3650 if number)
+//   - prescriptionStartDate: string (required, ISO/date string)
+//   - prescriptionEndDate: string | null (required, ISO/date string if string)
+//   - pharmacyLeadDays: number (required, >= 0, <= 365)
+//   - safetyMarginDays: number (required, >= 0, <= 365)
+//   - sealedBottles: number (required, >= 0, <= 10000)
+//   - openedBottleRemainingMl: number (required, >= 0, <= 1000000)
+//   - openedBottleStartedAt: string | null (required, ISO/date string if string)
+//   - lastReconciledAt: string (required, ISO/date string)
+//   - lotExpiryDate: string | null (required, ISO/date string if string)
+//   - source: string (required, 'netsoins' | 'netvie' | 'pdf_import' | 'manual')
+//   - netvieExternalId: string | null (required, 0..128 chars if string)
+//   - notes: string | null (required, 0..2000 chars if string)
+//   - updatedAt: string (required, ISO/date string)
+//
+// Collection: establishments/{estId}/deliveryNotes/{noteId}
+// Document ID: Delivery Note ID (immutable once created)
+// Fields:
+//   - reference: string (required, 1..120 chars)
+//   - pharmacyName: string (required, 0..150 chars)
+//   - deliveryDate: string (required, ISO/date string)
+//   - fileName: string | null (required, 0..255 chars if string)
+//   - items: list (required, 0..200 items)
+//   - matchedCount: number (required, >= 0, <= 1000)
+//   - status: string (required, 'processed' | 'partial' | 'error')
+//   - createdAt: string (required, ISO/date string)
+//   - createdByUid: string (required, == request.auth.uid on create)
+//
+// Collection: establishments/{estId}/purchaseOrders/{orderId}
+// Document ID: Purchase Order ID
+// Fields:
+//   - reference: string (required, 1..120 chars, immutable)
+//   - pharmacyName: string (required, 0..150 chars, immutable)
+//   - status: string (required, 'auto_generated' | 'sent' | 'received' | 'cancelled')
+//   - urgency: string (required, 'urgent' | 'anticipation', immutable)
+//   - triggerReason: string (required, 1..500 chars, immutable)
+//   - items: list (required, 1..200 items, immutable)
+//   - totalBottles: number (required, > 0, <= 100000, immutable)
+//   - generatedAt: string (required, ISO/date string, immutable)
+//   - sentAt: string | null (required, ISO/date string if string)
+//   - receivedAt: string | null (required, ISO/date string if string)
+//   - createdByUid: string (required, == request.auth.uid on create, immutable)
+//
+// Collection: establishments/{estId}/automationLogs/{logId}
+// Document ID: Automation Log ID (immutable once created)
+// Fields:
+//   - eventType: string (required, 1..80 chars)
+//   - status: string (required, 'success' | 'warning' | 'error')
+//   - title: string (required, 1..200 chars)
+//   - details: string (required, 0..2000 chars)
+//   - createdAt: string (required, ISO/date string)
+//   - createdByUid: string (required, == request.auth.uid on create)
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isDocOwner() {
+      return isAuthenticated() && request.auth.uid == resource.data.uid;
+    }
+
+    function uidUnchanged() {
+      return !('uid' in request.resource.data) ||
+             request.resource.data.uid == request.auth.uid;
+    }
+
+    function uidNotModified() {
+      return !('uid' in request.resource.data) ||
+             request.resource.data.uid == resource.data.uid;
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function validStringLength(field, minLen, maxLen) {
+      return request.resource.data[field] is string &&
+             request.resource.data[field].size() >= minLen &&
+             request.resource.data[field].size() <= maxLen;
+    }
+
+    function isStringWithLen(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isNullableStringWithLen(val, minLen, maxLen) {
+      return val == null || isStringWithLen(val, minLen, maxLen);
+    }
+
+    function isValidUrl(url) {
+      return url is string &&
+             url.size() <= 500 &&
+             (url.matches("^https://.*") || url.matches("^http://.*"));
+    }
+
+    function isValidEmail(email) {
+      return email is string &&
+             email.size() >= 3 &&
+             email.size() <= 254 &&
+             email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    // Validates YYYY-MM-DD or ISO 8601 datetime strings (bounded length against DoS)
+    function isValidDateString(dateStr) {
+      return dateStr is string &&
+             dateStr.size() >= 10 &&
+             dateStr.size() <= 40 &&
+             (dateStr.matches("^[0-9]{4}-[0-9]{2}-[0-9]{2}$") ||
+              dateStr.matches("^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}.*"));
+    }
+
+    function isNullableDateString(dateStr) {
+      return dateStr == null || isValidDateString(dateStr);
+    }
+
+    function isPositiveNumber(val, maxVal) {
+      return val is number && val > 0 && val <= maxVal;
+    }
+
+    function isNonNegativeNumber(val, maxVal) {
+      return val is number && val >= 0 && val <= maxVal;
+    }
+
+    function isIntInRange(val, minVal, maxVal) {
+      return val is int && val >= minVal && val <= maxVal;
+    }
+
+    // ===============================================================
+    // Establishment RBAC Helpers
+    // ===============================================================
+
+    function establishmentDocPath(estId) {
+      return /databases/$(database)/documents/establishments/$(estId);
+    }
+
+    function memberDocPath(estId, uid) {
+      return /databases/$(database)/documents/establishments/$(estId)/members/$(uid);
+    }
+
+    function establishmentExists(estId) {
+      return exists(establishmentDocPath(estId));
+    }
+
+    function isEstMember(estId) {
+      return isAuthenticated() && exists(memberDocPath(estId, request.auth.uid));
+    }
+
+    function isEstAdmin(estId) {
+      return isEstMember(estId) &&
+             get(memberDocPath(estId, request.auth.uid)).data.role == 'admin';
+    }
+
+    function isEstOwnerOnDoc(estId) {
+      return isAuthenticated() &&
+             ((exists(establishmentDocPath(estId)) &&
+               get(establishmentDocPath(estId)).data.ownerUid == request.auth.uid) ||
+              (existsAfter(establishmentDocPath(estId)) &&
+               getAfter(establishmentDocPath(estId)).data.ownerUid == request.auth.uid));
+    }
+
+    // ===============================================================
+    // Domain Validators (Called in BOTH create and update)
+    // ===============================================================
+
+    function isValidUser(data) {
+      let allowed = ['email', 'displayName', 'establishmentId', 'createdAt'];
+      return data.keys().hasAll(allowed) &&
+             data.keys().hasOnly(allowed) &&
+             isValidEmail(data.email) &&
+             isStringWithLen(data.displayName, 0, 120) &&
+             isNullableStringWithLen(data.establishmentId, 1, 128) &&
+             isValidDateString(data.createdAt);
+    }
+
+    function isValidEstablishment(data) {
+      let allowed = [
+        'name',
+        'ownerUid',
+        'netvieUrl',
+        'pharmacyName',
+        'defaultPharmacyLeadDays',
+        'defaultSafetyMarginDays',
+        'autoOrderLeadTriggerDays',
+        'lastNetvieSyncAt',
+        'createdAt'
+      ];
+      return data.keys().hasAll(allowed) &&
+             data.keys().hasOnly(allowed) &&
+             isStringWithLen(data.name, 1, 150) &&
+             isStringWithLen(data.ownerUid, 1, 128) &&
+             (data.netvieUrl == '' || isValidUrl(data.netvieUrl)) &&
+             isStringWithLen(data.pharmacyName, 0, 150) &&
+             isIntInRange(data.defaultPharmacyLeadDays, 0, 60) &&
+             isIntInRange(data.defaultSafetyMarginDays, 0, 60) &&
+             isIntInRange(data.autoOrderLeadTriggerDays, 0, 60) &&
+             isNullableDateString(data.lastNetvieSyncAt) &&
+             isValidDateString(data.createdAt);
+    }
+
+    function isValidMember(data, memberUid) {
+      let allowed = ['uid', 'email', 'displayName', 'role', 'addedAt'];
+      return data.keys().hasAll(allowed) &&
+             data.keys().hasOnly(allowed) &&
+             isStringWithLen(data.uid, 1, 128) &&
+             data.uid == memberUid &&
+             isValidEmail(data.email) &&
+             isStringWithLen(data.displayName, 0, 120) &&
+             data.role in ['admin', 'soignant'] &&
+             isValidDateString(data.addedAt);
+    }
+
+    function isValidResident(data) {
+      let allowed = ['fullName', 'unitName', 'netvieId', 'createdAt'];
+      return data.keys().hasAll(allowed) &&
+             data.keys().hasOnly(allowed) &&
+             isStringWithLen(data.fullName, 1, 150) &&
+             isStringWithLen(data.unitName, 1, 120) &&
+             isNullableStringWithLen(data.netvieId, 1, 100) &&
+             isValidDateString(data.createdAt);
+    }
+
+    function isValidTreatment(data) {
+      let required = [
+        'residentId',
+        'residentName',
+        'unitName',
+        'medicationName',
+        'cipCode',
+        'bottleVolumeValue',
+        'bottleVolumeUnit',
+        'bottleVolumeMl',
+        'dosePerAdminValue',
+        'dosePerAdminUnit',
+        'dosePerAdminMl',
+        'adminsPerDay',
+        'dailyDoseMl',
+        'maxBottleDurationDays',
+        'prescriptionStartDate',
+        'prescriptionEndDate',
+        'pharmacyLeadDays',
+        'safetyMarginDays',
+        'sealedBottles',
+        'openedBottleRemainingMl',
+        'openedBottleStartedAt',
+        'lastReconciledAt',
+        'lotExpiryDate',
+        'source',
+        'netvieExternalId',
+        'notes',
+        'updatedAt'
+      ];
+      let allowed = required.concat(['category', 'containerLabel', 'stockMode']);
+      return data.keys().hasAll(required) &&
+             data.keys().hasOnly(allowed) &&
+             isStringWithLen(data.residentId, 1, 128) &&
+             isStringWithLen(data.residentName, 1, 150) &&
+             isStringWithLen(data.unitName, 1, 120) &&
+             isStringWithLen(data.medicationName, 1, 200) &&
+             isNullableStringWithLen(data.cipCode, 0, 40) &&
+             (!('category' in data) ||
+              (data.category is string &&
+               data.category in ['liquide', 'comprime', 'protection', 'pansement', 'consommable'])) &&
+             (!('containerLabel' in data) ||
+              (data.containerLabel is string &&
+               data.containerLabel in ['flacon', 'boite', 'paquet', 'carton'])) &&
+             (!('stockMode' in data) || (data.stockMode is string && data.stockMode in ['regulier', 'si_besoin'])) &&
+             isPositiveNumber(data.bottleVolumeValue, 100000) &&
+             data.bottleVolumeUnit is string &&
+             data.bottleVolumeUnit in ['ml', 'cl', 'unite'] &&
+             isPositiveNumber(data.bottleVolumeMl, 1000000) &&
+             isPositiveNumber(data.dosePerAdminValue, 100000) &&
+             data.dosePerAdminUnit is string &&
+             data.dosePerAdminUnit in ['ml', 'cl', 'unite'] &&
+             isPositiveNumber(data.dosePerAdminMl, 1000000) &&
+             isPositiveNumber(data.adminsPerDay, 100) &&
+             isPositiveNumber(data.dailyDoseMl, 1000000) &&
+             (data.maxBottleDurationDays == null || isPositiveNumber(data.maxBottleDurationDays, 3650)) &&
+             isValidDateString(data.prescriptionStartDate) &&
+             isNullableDateString(data.prescriptionEndDate) &&
+             isNonNegativeNumber(data.pharmacyLeadDays, 365) &&
+             isNonNegativeNumber(data.safetyMarginDays, 365) &&
+             isNonNegativeNumber(data.sealedBottles, 10000) &&
+             isNonNegativeNumber(data.openedBottleRemainingMl, 1000000) &&
+             isNullableDateString(data.openedBottleStartedAt) &&
+             isValidDateString(data.lastReconciledAt) &&
+             isNullableDateString(data.lotExpiryDate) &&
+             data.source is string &&
+             data.source in ['netsoins', 'netvie', 'pdf_import', 'manual'] &&
+             isNullableStringWithLen(data.netvieExternalId, 0, 128) &&
+             isNullableStringWithLen(data.notes, 0, 2000) &&
+             isValidDateString(data.updatedAt);
+    }
+
+    function isValidDeliveryNote(data) {
+      let allowed = [
+        'reference',
+        'pharmacyName',
+        'deliveryDate',
+        'fileName',
+        'items',
+        'matchedCount',
+        'status',
+        'createdAt',
+        'createdByUid'
+      ];
+      return data.keys().hasAll(allowed) &&
+             data.keys().hasOnly(allowed) &&
+             isStringWithLen(data.reference, 1, 120) &&
+             isStringWithLen(data.pharmacyName, 0, 150) &&
+             isValidDateString(data.deliveryDate) &&
+             isNullableStringWithLen(data.fileName, 0, 255) &&
+             data.items is list &&
+             data.items.size() <= 200 &&
+             (data.items.size() == 0 || data.items[0] is map) &&
+             isNonNegativeNumber(data.matchedCount, 1000) &&
+             data.status in ['processed', 'partial', 'error'] &&
+             isValidDateString(data.createdAt) &&
+             isStringWithLen(data.createdByUid, 1, 128);
+    }
+
+    function isValidPurchaseOrder(data) {
+      let allowed = [
+        'reference',
+        'pharmacyName',
+        'status',
+        'urgency',
+        'triggerReason',
+        'items',
+        'totalBottles',
+        'generatedAt',
+        'sentAt',
+        'receivedAt',
+        'createdByUid'
+      ];
+      return data.keys().hasAll(allowed) &&
+             data.keys().hasOnly(allowed) &&
+             isStringWithLen(data.reference, 1, 120) &&
+             isStringWithLen(data.pharmacyName, 0, 150) &&
+             data.status in ['auto_generated', 'sent', 'received', 'cancelled'] &&
+             data.urgency in ['urgent', 'anticipation'] &&
+             isStringWithLen(data.triggerReason, 1, 500) &&
+             data.items is list &&
+             data.items.size() >= 1 &&
+             data.items.size() <= 200 &&
+             data.items[0] is map &&
+             isPositiveNumber(data.totalBottles, 100000) &&
+             isValidDateString(data.generatedAt) &&
+             isNullableDateString(data.sentAt) &&
+             isNullableDateString(data.receivedAt) &&
+             isStringWithLen(data.createdByUid, 1, 128);
+    }
+
+    function isValidPurchaseOrderTransition(prevStatus, nextStatus) {
+      return (prevStatus == 'auto_generated' && nextStatus in ['sent', 'received', 'cancelled']) ||
+             (prevStatus == 'sent' && nextStatus in ['received', 'cancelled']);
+    }
+
+    function isValidAutomationLog(data) {
+      let allowed = [
+        'eventType',
+        'status',
+        'title',
+        'details',
+        'createdAt',
+        'createdByUid'
+      ];
+      return data.keys().hasAll(allowed) &&
+             data.keys().hasOnly(allowed) &&
+             isStringWithLen(data.eventType, 1, 80) &&
+             data.status in ['success', 'warning', 'error'] &&
+             isStringWithLen(data.title, 1, 200) &&
+             isStringWithLen(data.details, 0, 2000) &&
+             isValidDateString(data.createdAt) &&
+             isStringWithLen(data.createdByUid, 1, 128);
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    // 1. User profiles (PII-isolated: owner-only read/create/update, no delete)
+    match /users/{uid} {
+      allow read: if isOwner(uid);
+      allow create: if isOwner(uid) &&
+                      isValidUser(request.resource.data);
+      allow update: if isOwner(uid) &&
+                      isValidUser(request.resource.data) &&
+                      areImmutableFieldsUnchanged(['createdAt']);
+      allow delete: if false;
+    }
+
+    // 2. Establishments (strict RBAC: members/owner read, creator creates, admins update, no delete)
+    match /establishments/{estId} {
+      allow read: if isEstMember(estId) ||
+                    (isAuthenticated() && resource.data.ownerUid == request.auth.uid);
+      allow create: if isAuthenticated() &&
+                      request.resource.data.ownerUid == request.auth.uid &&
+                      isValidEstablishment(request.resource.data);
+      allow update: if isEstAdmin(estId) &&
+                      isValidEstablishment(request.resource.data) &&
+                      areImmutableFieldsUnchanged(['ownerUid', 'createdAt']);
+      allow delete: if false;
+
+      // 3. Establishment members (RBAC roster; owner cannot be demoted or removed)
+      match /members/{memberUid} {
+        allow read: if isEstMember(estId) || isOwner(memberUid);
+        allow create: if isAuthenticated() &&
+                        isValidMember(request.resource.data, memberUid) &&
+                        (
+                          (isEstAdmin(estId) && establishmentExists(estId)) ||
+                          (
+                            memberUid == request.auth.uid &&
+                            request.resource.data.role == 'admin' &&
+                            isEstOwnerOnDoc(estId)
+                          )
+                        );
+        allow update: if isEstAdmin(estId) &&
+                        establishmentExists(estId) &&
+                        isValidMember(request.resource.data, memberUid) &&
+                        areImmutableFieldsUnchanged(['uid', 'addedAt']) &&
+                        (memberUid != get(establishmentDocPath(estId)).data.ownerUid ||
+                         request.resource.data.role == 'admin');
+        allow delete: if isEstAdmin(estId) &&
+                        establishmentExists(estId) &&
+                        memberUid != get(establishmentDocPath(estId)).data.ownerUid;
+      }
+
+      // 4. Residents (members read/create/update; admins only delete)
+      match /residents/{residentId} {
+        allow read: if isEstMember(estId);
+        allow create: if isEstMember(estId) &&
+                        establishmentExists(estId) &&
+                        isValidResident(request.resource.data);
+        allow update: if isEstMember(estId) &&
+                        establishmentExists(estId) &&
+                        isValidResident(request.resource.data) &&
+                        areImmutableFieldsUnchanged(['createdAt']);
+        allow delete: if isEstAdmin(estId) &&
+                        establishmentExists(estId);
+      }
+
+      // 5. Treatments (members read/create/update/delete with strict validation)
+      match /treatments/{treatmentId} {
+        allow read: if isEstMember(estId);
+        allow create: if isEstMember(estId) &&
+                        establishmentExists(estId) &&
+                        isValidTreatment(request.resource.data);
+        allow update: if isEstMember(estId) &&
+                        establishmentExists(estId) &&
+                        isValidTreatment(request.resource.data);
+        allow delete: if isEstMember(estId) &&
+                        establishmentExists(estId);
+      }
+
+      // 6. Delivery Notes (immutable pharmacy receipt records)
+      match /deliveryNotes/{noteId} {
+        allow read: if isEstMember(estId);
+        allow create: if isEstMember(estId) &&
+                        establishmentExists(estId) &&
+                        isValidDeliveryNote(request.resource.data) &&
+                        request.resource.data.createdByUid == request.auth.uid;
+        allow update, delete: if false;
+      }
+
+      // 7. Purchase Orders (members create; status transitions & timestamps only on update; no delete)
+      match /purchaseOrders/{orderId} {
+        allow read: if isEstMember(estId);
+        allow create: if isEstMember(estId) &&
+                        establishmentExists(estId) &&
+                        isValidPurchaseOrder(request.resource.data) &&
+                        request.resource.data.createdByUid == request.auth.uid;
+        allow update: if isEstMember(estId) &&
+                        establishmentExists(estId) &&
+                        isValidPurchaseOrder(request.resource.data) &&
+                        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'sentAt', 'receivedAt']) &&
+                        isValidPurchaseOrderTransition(resource.data.status, request.resource.data.status) &&
+                        (request.resource.data.status != 'sent' || request.resource.data.sentAt != null) &&
+                        (request.resource.data.status != 'received' || request.resource.data.receivedAt != null);
+        allow delete: if false;
+      }
+
+      // 8. Automation Logs (immutable medico-social audit log)
+      match /automationLogs/{logId} {
+        allow read: if isEstMember(estId);
+        allow create: if isEstMember(estId) &&
+                        establishmentExists(estId) &&
+                        isValidAutomationLog(request.resource.data) &&
+                        request.resource.data.createdByUid == request.auth.uid;
+        allow update, delete: if false;
+      }
+    }
+
+    // 9. Catch-all default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

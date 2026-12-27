@@ -1,0 +1,474 @@
+@import "tailwindcss";
+
+:root {
+  --background: #a5d3ef;
+  --foreground: #091728;
+  --ease-apple: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-out: var(--ease-apple);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: var(--ease-sheet);
+  color-scheme: light;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+/* Mobile-native & Apple optical baseline */
+html {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  font-optical-sizing: auto;
+  overscroll-behavior: none;
+}
+
+/* Deep luminous glacial canvas so frosted glass visibly refracts light & depth */
+body {
+  min-height: 100dvh;
+  color: var(--foreground);
+  font-family: var(--font-geist-sans), -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", system-ui, sans-serif;
+  font-optical-sizing: auto;
+  overscroll-behavior: none;
+  background-color: #9ecce9;
+  background-image:
+    radial-gradient(ellipse 68% 58% at 10% 8%, rgba(14, 165, 233, 0.56) 0%, transparent 60%),
+    radial-gradient(ellipse 56% 52% at 88% 12%, rgba(20, 184, 166, 0.50) 0%, transparent 58%),
+    radial-gradient(ellipse 62% 55% at 78% 84%, rgba(2, 132, 199, 0.45) 0%, transparent 62%),
+    radial-gradient(ellipse 52% 48% at 18% 82%, rgba(99, 102, 241, 0.34) 0%, transparent 58%),
+    linear-gradient(155deg, #cde7f9 0%, #9fd0ef 48%, #b3e8e5 100%);
+  background-attachment: fixed;
+}
+
+/* Prevent iOS Safari auto-zoom on focus while keeping pinch-zoom accessible (desktop keeps Tailwind text-sm/text-xs) */
+@media (pointer: coarse), (max-width: 767px) {
+  input,
+  textarea,
+  select {
+    font-size: max(16px, 1rem) !important;
+  }
+}
+
+/* Avoid iOS Safari fixed-background scroll repaint jank on touch screens */
+@media (pointer: coarse) {
+  body {
+    background-attachment: scroll;
+  }
+}
+
+/* Fast tap response & control-only selection lock (keeps resident names, CIP codes, and quantities copyable) */
+button,
+a,
+summary,
+select,
+[role="button"],
+[role="tab"],
+label.cursor-pointer {
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+@keyframes view-materialize {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+    filter: blur(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0px);
+  }
+}
+
+@keyframes popover-materialize {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(6px);
+    filter: blur(6px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+    filter: blur(0px);
+  }
+}
+
+@keyframes gentle-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@layer components {
+
+  /* 1. Heavy Frosted Structural Chrome (Yadokari 0.1 Liquid Glass — Sidebar, Top Bar & Dock) */
+  .glass-chrome {
+    background: linear-gradient(148deg,
+        rgba(255, 255, 255, 0.62) 0%,
+        rgba(236, 247, 255, 0.40) 52%,
+        rgba(224, 246, 248, 0.50) 100%);
+    -webkit-backdrop-filter: blur(28px) saturate(195%);
+    backdrop-filter: blur(28px) saturate(195%);
+    border: 1px solid rgba(255, 255, 255, 0.82);
+    box-shadow:
+      inset 0 1.5px 0 0 rgba(255, 255, 255, 0.98),
+      inset 0 -1px 0 0 rgba(255, 255, 255, 0.34),
+      inset 1px 0 0 0 rgba(255, 255, 255, 0.62),
+      0 26px 60px -18px rgba(9, 36, 66, 0.24),
+      0 6px 18px -4px rgba(9, 36, 66, 0.09);
+  }
+
+  /* 2. Primary Liquid Glass Card (True translucent body with specular rim & caustic sheen) */
+  .liquid-glass {
+    position: relative;
+    background: linear-gradient(140deg,
+        rgba(255, 255, 255, 0.56) 0%,
+        rgba(244, 251, 255, 0.32) 48%,
+        rgba(230, 248, 250, 0.46) 100%);
+    -webkit-backdrop-filter: blur(26px) saturate(188%);
+    backdrop-filter: blur(26px) saturate(188%);
+    border: 1px solid rgba(255, 255, 255, 0.76);
+    box-shadow:
+      inset 0 1.5px 1px 0 rgba(255, 255, 255, 0.97),
+      inset 0 -1px 1px 0 rgba(255, 255, 255, 0.32),
+      inset 1px 0 1px 0 rgba(255, 255, 255, 0.56),
+      0 22px 48px -18px rgba(10, 42, 74, 0.22),
+      0 3px 12px -2px rgba(10, 42, 74, 0.08);
+    transition:
+      border-color 280ms var(--ease-apple),
+      box-shadow 320ms var(--ease-apple),
+      background-color 280ms var(--ease-apple);
+  }
+
+  .liquid-glass::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background: linear-gradient(125deg,
+        rgba(255, 255, 255, 0.50) 0%,
+        rgba(255, 255, 255, 0.06) 30%,
+        transparent 56%,
+        rgba(186, 230, 253, 0.20) 100%);
+  }
+
+  /* 3. Admin Dashboard V45 — Tinted Frosted Bento KPI Cards */
+  .bento-kpi {
+    position: relative;
+    overflow: hidden;
+    border-radius: 22px;
+    -webkit-backdrop-filter: blur(26px) saturate(188%);
+    backdrop-filter: blur(26px) saturate(188%);
+    border: 1px solid rgba(255, 255, 255, 0.78);
+    box-shadow:
+      inset 0 1.5px 0 0 rgba(255, 255, 255, 0.95),
+      inset 0 -1px 0 0 rgba(255, 255, 255, 0.28),
+      0 18px 40px -16px rgba(10, 40, 72, 0.20),
+      0 2px 10px -2px rgba(10, 40, 72, 0.07);
+    transition:
+      transform 240ms var(--ease-apple),
+      box-shadow 280ms var(--ease-apple),
+      border-color 240ms var(--ease-apple);
+  }
+
+  .bento-kpi::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background: linear-gradient(135deg,
+        rgba(255, 255, 255, 0.45) 0%,
+        rgba(255, 255, 255, 0.04) 40%,
+        transparent 70%);
+  }
+
+  .bento-kpi-sky {
+    background: linear-gradient(142deg,
+        rgba(255, 255, 255, 0.60) 0%,
+        rgba(224, 242, 254, 0.46) 55%,
+        rgba(186, 230, 253, 0.34) 100%);
+  }
+
+  .bento-kpi-rose {
+    background: linear-gradient(142deg,
+        rgba(255, 255, 255, 0.60) 0%,
+        rgba(255, 228, 230, 0.48) 55%,
+        rgba(254, 205, 211, 0.34) 100%);
+    border-color: rgba(255, 228, 230, 0.90);
+  }
+
+  .bento-kpi-amber {
+    background: linear-gradient(142deg,
+        rgba(255, 255, 255, 0.60) 0%,
+        rgba(254, 243, 199, 0.48) 55%,
+        rgba(253, 230, 138, 0.30) 100%);
+    border-color: rgba(254, 243, 199, 0.90);
+  }
+
+  .bento-kpi-teal {
+    background: linear-gradient(142deg,
+        rgba(255, 255, 255, 0.60) 0%,
+        rgba(204, 251, 241, 0.46) 55%,
+        rgba(153, 246, 228, 0.32) 100%);
+    border-color: rgba(204, 251, 241, 0.90);
+  }
+
+  /* 4. Recessed Well / Inset Sub-surface (No stacked blur inside cards — Apple vibrancy hierarchy) */
+  .liquid-glass-subtle {
+    background: linear-gradient(145deg,
+        rgba(255, 255, 255, 0.50) 0%,
+        rgba(224, 240, 253, 0.32) 100%);
+    border: 1px solid rgba(255, 255, 255, 0.68);
+    box-shadow:
+      inset 0 1.5px 3px rgba(15, 42, 74, 0.06),
+      inset 0 -1px 0 rgba(255, 255, 255, 0.76);
+  }
+
+  /* 5. Interactive Glass Capsule / Input */
+  .liquid-glass-input {
+    background: rgba(255, 255, 255, 0.66);
+    border: 1px solid rgba(255, 255, 255, 0.88);
+    box-shadow:
+      inset 0 1.5px 3px rgba(14, 42, 71, 0.08),
+      0 1px 0 rgba(255, 255, 255, 0.76);
+    color: #091728;
+    transition:
+      border-color 200ms var(--ease-apple),
+      box-shadow 220ms var(--ease-apple),
+      background-color 200ms var(--ease-apple);
+  }
+
+  .liquid-glass-input::placeholder {
+    color: #4f647c;
+  }
+
+  select.liquid-glass-input,
+  select.liquid-glass-input option {
+    color: #091728;
+  }
+
+  select.liquid-glass-input option {
+    background-color: #f8fcff;
+  }
+
+  .liquid-glass-input:focus {
+    outline: none;
+    background: rgba(255, 255, 255, 0.92);
+    border-color: rgba(14, 165, 233, 0.76);
+    box-shadow:
+      inset 0 1px 2px rgba(15, 23, 42, 0.04),
+      0 0 0 3px rgba(56, 189, 248, 0.28);
+  }
+
+  /* 6. Tactile Liquid Glass Buttons — Instant pointer-down acknowledgment */
+  .liquid-btn {
+    transition:
+      transform 180ms var(--ease-apple),
+      box-shadow 220ms var(--ease-apple),
+      background-color 180ms var(--ease-apple),
+      border-color 180ms var(--ease-apple);
+  }
+
+  .liquid-btn:active:not(:disabled),
+  .bento-kpi-interactive:active {
+    transform: scale(0.97);
+    transition: transform 120ms ease-out;
+  }
+
+  /* Disclosure row interactive highlight (sticky-hover safe on touch) */
+  .glass-disclosure-row {
+    transition: background-color 180ms var(--ease-apple);
+  }
+
+  .glass-disclosure-row:active {
+    background-color: rgba(255, 255, 255, 0.34);
+  }
+
+  .glass-pill-button {
+    background: linear-gradient(180deg,
+        rgba(255, 255, 255, 0.86) 0%,
+        rgba(238, 247, 255, 0.58) 100%);
+    border: 1px solid rgba(255, 255, 255, 0.92);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.98),
+      0 8px 20px -6px rgba(14, 48, 82, 0.18);
+  }
+
+  .glass-primary-button {
+    background: linear-gradient(180deg,
+        rgba(14, 165, 233, 0.90) 0%,
+        rgba(2, 132, 199, 0.96) 100%);
+    border: 1px solid rgba(186, 230, 253, 0.76);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.58),
+      0 12px 26px -8px rgba(2, 132, 199, 0.44);
+  }
+
+  .glass-dark-button {
+    background: linear-gradient(180deg,
+        rgba(15, 23, 42, 0.88) 0%,
+        rgba(15, 23, 42, 0.96) 100%);
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.32),
+      0 12px 26px -8px rgba(15, 23, 42, 0.36);
+  }
+
+  /* Materialization helpers */
+  .view-enter {
+    animation: view-materialize 440ms var(--ease-apple) both;
+  }
+
+  .popover-enter {
+    animation: popover-materialize 420ms var(--ease-apple) both;
+  }
+
+  /* Gate ALL hover elevations strictly to fine pointers so touch taps never stick */
+  @media (hover: hover) and (pointer: fine) {
+    .glass-disclosure-row:hover {
+      background-color: rgba(255, 255, 255, 0.28);
+    }
+
+    .bento-kpi-interactive:hover {
+      transform: translateY(-2px);
+      box-shadow:
+        inset 0 1.5px 0 0 rgba(255, 255, 255, 0.98),
+        0 24px 48px -18px rgba(10, 40, 72, 0.26),
+        0 4px 12px -2px rgba(10, 40, 72, 0.09);
+    }
+
+    .glass-pill-button:hover:not(:disabled) {
+      background: linear-gradient(180deg,
+          rgba(255, 255, 255, 0.96) 0%,
+          rgba(244, 250, 255, 0.80) 100%);
+    }
+
+    .glass-primary-button:hover:not(:disabled) {
+      background: linear-gradient(180deg,
+          rgba(56, 189, 248, 0.96) 0%,
+          rgba(3, 105, 161, 0.98) 100%);
+    }
+
+    .glass-dark-button:hover:not(:disabled) {
+      background: linear-gradient(180deg,
+          rgba(30, 41, 59, 0.94) 0%,
+          rgba(15, 23, 42, 0.99) 100%);
+    }
+  }
+
+  /* Horizontal segmented pill rail for narrow mobile screens */
+  .mobile-pill-rail {
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-x;
+    scrollbar-width: none;
+  }
+
+  .mobile-pill-rail::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* Contained inner scroll lists */
+  .scroll-contain {
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* Apple optical typography discipline */
+  .text-display {
+    letter-spacing: -0.025em;
+    line-height: 1.12;
+    font-optical-sizing: auto;
+    text-wrap: balance;
+  }
+
+  .text-kpi {
+    letter-spacing: -0.03em;
+    line-height: 1.05;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .text-micro {
+    letter-spacing: 0.018em;
+  }
+}
+
+/* Scrollbar */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(15, 42, 74, 0.22);
+  border-radius: 9999px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgba(15, 42, 74, 0.38);
+  }
+}
+
+/* Accessibility: Reduced motion -> gentle 200ms fade, no transform/blur motion */
+@media (prefers-reduced-motion: reduce) {
+  .view-enter,
+  .popover-enter {
+    animation: gentle-fade 200ms ease both !important;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 200ms !important;
+    animation-iteration-count: 1 !important;
+    transition-property: opacity, color, background-color, border-color !important;
+    transition-duration: 200ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .glass-chrome,
+  .liquid-glass,
+  .liquid-glass-subtle,
+  .glass-pill-button,
+  .bento-kpi,
+  .bento-kpi-sky,
+  .bento-kpi-rose,
+  .bento-kpi-amber,
+  .bento-kpi-teal {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    background: rgba(255, 255, 255, 0.96) !important;
+  }
+}
+
+@media (prefers-contrast: more) {
+  .glass-chrome,
+  .liquid-glass,
+  .liquid-glass-subtle,
+  .bento-kpi {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    background: #ffffff !important;
+    border: 1.5px solid #0f172a !important;
+  }
+}
