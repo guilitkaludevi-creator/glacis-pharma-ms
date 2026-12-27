@@ -448,7 +448,10 @@ export function BdpmSearchPanel({
         >
           {BDPM_LICENSE_INFO.name} ↗
         </a>{" "}
-        — Données officielles non altérées.
+        — Données officielles non altérées.{" "}
+        <strong className="text-slate-800">
+          Outil logistique &amp; documentaire — Ne constitue ni un LAP (Logiciel d&apos;Aide à la Prescription), ni un LAD (Logiciel d&apos;Aide à la Dispensation), ni un dispositif médical.
+        </strong>
       </div>
     </div>
   );
